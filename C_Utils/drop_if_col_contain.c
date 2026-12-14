@@ -1,6 +1,6 @@
 // Reads a CSV file, copies lines to a new file only if a specified column
 //  contains a given string (substring match).
-// Usage: drop_if_col_contain [-i] [-v] [-n] input.csv [output.csv] col match_term
+// Usage: drop_if_col_contain [-i] [-v] [-n] [-d delimiter] input.csv [output.csv] col match_term
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,12 +12,15 @@
 #define MAX_COLS 400
 #define MAX_MATCH_TERMS 1000
 
+// Default delimiter is comma
+char delimiter = ',';
+
 int split_line(char *line, char *cols[], int max_cols) {
     int count = 0;
     char *start = line;
     char *p = line;
     while (*p && count < max_cols) {
-        if (*p == ',') {
+        if (*p == delimiter) {
             *p = '\0';
             cols[count++] = start;
             start = p + 1;
@@ -30,7 +33,7 @@ int split_line(char *line, char *cols[], int max_cols) {
 
 void write_row(FILE *f, char *cols[], int ncols) {
     for (int i = 0; i < ncols; ++i) {
-        fprintf_s(f, "%s%s", cols[i], (i < ncols-1) ? "," : "\n");
+        fprintf_s(f, "%s%c", cols[i], (i < ncols-1) ? delimiter : '\n');
     }
 }
 
@@ -87,13 +90,22 @@ int main(int argc, char *argv[]) {
         } else if (strcmp(argv[i], "-n") == 0) {
             not_flag = true;
             arg_offset++;
+        } else if (strcmp(argv[i], "-d") == 0) {
+            if (i + 1 < argc) {
+                delimiter = argv[i + 1][0];
+                i++; // Skip the next argument since we've used it
+                arg_offset += 2;
+            } else {
+                fprintf_s(stderr, "Error: -d flag requires a delimiter character\n");
+                return 1;
+            }
         } else {
             break;
         }
     }
 
     if ((argc != 4 + arg_offset) && (argc != 5 + arg_offset)) {
-        fprintf_s(stderr, "Usage: %s [-i] [-v] [-n] input.csv [output.csv] col match_term\n", argv[0]);
+        fprintf_s(stderr, "Usage: %s [-i] [-v] [-n] [-d delimiter] input.csv [output.csv] col match_term\n", argv[0]);
         return 1;
     }
     const char *infilename = argv[1 + arg_offset];
